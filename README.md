@@ -47,6 +47,7 @@ Then reply with one of:
 
 - **Go**: the agent does exactly what the read-back says, including the Extending items.
 - **Go, without extending**: same, but your examples stay as you wrote them.
+- **Go, think-back**: the agent hands the read-back to the think-back skill (below), which researches it and comes back with its own conclusions.
 - **A correction**: the agent folds it in and gives you a fresh read-back.
 - **Cancel**: the agent drops the read-back and does nothing. "Scrap" and "start over" work too.
 - **Cancel, keep the prompt**: the agent throws away its reading and reads back your latest prompt again from scratch.
@@ -54,6 +55,20 @@ Then reply with one of:
 Read-backs stack. If you send another `/read-back` before saying Go, the new one merges everything still open into one list, and flags anything you changed. Saying Go or Cancel closes the chain, and the next read-back starts fresh.
 
 You type `/read-back` everywhere. Claude Code namespaces plugin skills, so if you installed it as a plugin the command list may show it as `/read-back:read-back`.
+
+## think-back
+
+read-back tidies a rambling prompt so the agent builds the right thing. `think-back` takes a rambling hunch and gives it legs: it researches it, then thinks for itself. Research agents usually come back with a neat echo of what sources already say. think-back keeps two kinds of material apart: **pieces** (what things actually do: specs, patch notes, docs, data, code) and **takes** (what people concluded about them). It builds ideas from pieces only, then checks them against the takes, so you can tell its own ideas from known ones.
+
+1. It restates your hunch, and treats your guesses as leads to test.
+2. One subagent reads your project. Each project keeps a lasting map in `.think-back/map.md` that grows with every run, so later runs don't start from scratch.
+3. Parallel subagents gather pieces and takes, newest first, with fallback routes when a source is blocked.
+4. Two fresh subagents with no web access read only the pieces, one starting from your leads and one from what changed recently. Each widens to every related piece, sketches twenty or more rough ideas, and develops the best five.
+5. A checker marks each idea as held, weakened, broken, or already known, and runs a quick local test where it can.
+
+The report leads with ideas to try, each with a cheap test. Known ideas are listed separately with who said them. If nothing survives, it says so instead of padding.
+
+Reach it by saying **Go, think-back** to a read-back, or ask the agent to research, explore, investigate, experiment with, assess or understand something. Asked directly, it first shows a short brief with how many agents it will use and a rough token cost, and waits for your go.
 
 ## What it won't do
 
@@ -63,13 +78,13 @@ You type `/read-back` everywhere. Claude Code namespaces plugin skills, so if yo
 
 ## Install
 
-The skill is a single SKILL.md file in the open Agent Skills format, so it works in Claude Code, Codex, Gemini CLI, Copilot, Cursor and most other coding agents. The quickest way, for any agent:
+Each skill (`read-back` and `think-back`) is a single SKILL.md file in the open Agent Skills format, so it works in Claude Code, Codex, Gemini CLI, Copilot, Cursor and most other coding agents. The quickest way, for any agent:
 
 ```
 npx skills add Omnixenon/read-back
 ```
 
-It asks which agents to install for. Add `-g` for a user-wide install, or `-a <agent>` to pick one agent.
+It asks which skills and which agents to install for. Add `-g` for a user-wide install, or `-a <agent>` to pick one agent.
 
 Claude Code also takes it as a plugin, inside a session:
 
@@ -78,7 +93,7 @@ Claude Code also takes it as a plugin, inside a session:
 /plugin install read-back@read-back
 ```
 
-Auto-update is off by default for third-party marketplaces. You can turn it on under `/plugin` > Marketplaces. Pick either the plugin or `npx skills` for Claude Code, not both, or you'll get the skill twice.
+Auto-update is off by default for third-party marketplaces. You can turn it on under `/plugin` > Marketplaces. The plugin brings both skills; think-back shows up as `/read-back:think-back`. Pick either the plugin or `npx skills` for Claude Code, not both, or you'll get each skill twice.
 
 <details>
 <summary>Other agents</summary>
@@ -94,12 +109,14 @@ codex plugin add read-back@read-back
 
 ```
 gemini skills install https://github.com/Omnixenon/read-back.git --path skills/read-back
+gemini skills install https://github.com/Omnixenon/read-back.git --path skills/think-back
 ```
 
 **GitHub Copilot**
 
 ```
 gh skill install Omnixenon/read-back read-back
+gh skill install Omnixenon/read-back think-back
 ```
 
 **OpenCode, Cursor, Windsurf, Amp**
@@ -114,13 +131,13 @@ npx skills add Omnixenon/read-back -a opencode   # or cursor, windsurf, amp
 
 ```
 git clone https://github.com/Omnixenon/read-back /tmp/read-back
-cp -r /tmp/read-back/skills/read-back ~/.claude/skills/   # Claude Code
-cp -r /tmp/read-back/skills/read-back ~/.agents/skills/   # everything else
+cp -r /tmp/read-back/skills/read-back /tmp/read-back/skills/think-back ~/.claude/skills/   # Claude Code
+cp -r /tmp/read-back/skills/read-back /tmp/read-back/skills/think-back ~/.agents/skills/   # everything else
 ```
 
 </details>
 
-Only install read-back from `Omnixenon/read-back` on GitHub. The skill is one Markdown file with no scripts or binaries. If a copy ships either, it isn't ours.
+Only install read-back from `Omnixenon/read-back` on GitHub. Each skill is one Markdown file with no scripts or binaries. If a copy ships either, it isn't ours.
 
 ## About
 

@@ -41,6 +41,7 @@ Go, correct me, or cancel?
 
 - **Go** → execute exactly the confirmed read-back, **Extending** items included; carry each seed's direction through the work.
 - **Go, without extending** → execute it with the seeds kept as I said them; skip **Extending**.
+- **Go, think-back** → hand the confirmed read-back to the `think-back` skill as its brief, **Extending** items included; it runs the research and the thinking. If `think-back` isn't installed, say so and stop.
 - **Correction** or another `/read-back` → issue a fresh cumulative read-back with it folded in.
 - **Cancel** (or "scrap", "start over") → drop every pending read-back and execute nothing; confirm in one line.
 - **Cancel, keep the prompt** → drop your reading and issue a fresh read-back of my latest prompt alone.

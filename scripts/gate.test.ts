@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { docsFaults, skillFaults, treeFaults, versionFaults } from "./gate";
+import { docsFaults, installFaults, skillFaults, treeFaults, versionFaults } from "./gate";
 
 const skill = (front: string) => `---\n${front}\n---\n\nBody.\n`;
 
@@ -44,4 +44,13 @@ test("version: a SKILL.md change without a version bump fails", () => {
   expect(versionFaults(true, "0.2.1", "0.2.1")[0]).toContain("bump it");
   expect(versionFaults(true, "0.2.2", "0.2.1")).toEqual([]);
   expect(versionFaults(false, "0.2.1", "0.2.1")).toEqual([]);
+});
+
+test("install: every skill has its GitHub install lines in the README", () => {
+  const readme = "--path skills/a\ngh skill install Omnixenon/read-back a\n";
+  expect(installFaults(["a"], readme)).toEqual([]);
+  const f = installFaults(["a", "b"], readme).join("\n");
+  expect(f).toContain("--path skills/b");
+  expect(f).toContain("gh skill install Omnixenon/read-back b");
+  expect(f).not.toContain("skills/a\"");
 });

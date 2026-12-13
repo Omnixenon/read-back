@@ -103,6 +103,11 @@ export function docsFaults(skill: string, readme: string): string[] {
   return out;
 }
 
+/** Every skill under skills/ installs from GitHub by name: the README gives its Gemini `--path` and its `gh skill install` line. */
+export function installFaults(names: string[], readme: string): string[] {
+  return names.flatMap((n) => [`--path skills/${n}`, `gh skill install Omnixenon/read-back ${n}`].filter((l) => !readme.includes(l)).map((l) => `README.md: no "${l}" install line for skills/${n}`));
+}
+
 /** A commit that changes a SKILL.md bumps plugin.json's version, or installed plugins never see the change. */
 export function versionFaults(skillChanged: boolean, version: string | undefined, was: string | undefined): string[] {
   return skillChanged && was !== undefined && version === was ? [`.claude-plugin/plugin.json: version ${version} unchanged though a SKILL.md changed; bump it`] : [];
@@ -155,7 +160,7 @@ export function audit(staged: boolean): [string, string[]][] {
     ["tree", treeOut],
     ["skills", skills.length ? skills.flatMap((f) => skillFaults(f.split("/")[1]!, read(f))) : ["skills/: no <name>/SKILL.md"]],
     ["plugin", pluginFaults(read)],
-    ["docs", docsFaults(read("skills/read-back/SKILL.md"), read("README.md"))],
+    ["docs", [...docsFaults(read("skills/read-back/SKILL.md"), read("README.md")), ...installFaults(skills.map((f) => f.split("/")[1]!), read("README.md"))]],
     ["version", versionFaults(
       lines(git("diff", ...(staged ? ["--cached"] : ["HEAD"]), "--name-only", "--", "skills/")).length > 0,
       parse(read(".claude-plugin/plugin.json"), "version"),

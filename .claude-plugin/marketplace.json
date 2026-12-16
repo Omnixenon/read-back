@@ -1,13 +1,35 @@
 {
   "name": "read-back",
-  "description": "read-back: the agent says what it heard before it builds",
+  "description": "read-back and think-back: agent skills that fix rambling prompts and turn rough hunches into ideas of their own",
   "owner": { "name": "Omnixenon", "url": "https://github.com/Omnixenon" },
   "plugins": [
     {
       "name": "read-back",
       "source": "./",
-      "description": "Read your prompt back to you, intent and direction, before any work starts",
-      "category": "productivity"
+      "strict": false,
+      "version": "0.4.0",
+      "description": "Your agent says what it heard before it builds: catches misheard dictation, grows your examples, waits for Go",
+      "author": { "name": "Omnixenon", "url": "https://github.com/Omnixenon" },
+      "homepage": "https://github.com/Omnixenon/read-back",
+      "repository": "https://github.com/Omnixenon/read-back",
+      "license": "MIT",
+      "category": "productivity",
+      "keywords": ["dictation", "voice", "prompt", "readback", "speech-to-text"],
+      "skills": ["./skills/read-back"]
+    },
+    {
+      "name": "think-back",
+      "source": "./",
+      "strict": false,
+      "version": "0.4.0",
+      "description": "Give a rough hunch legs: research it with parallel agents, then think for itself to find interactions, patterns and experiments no source states",
+      "author": { "name": "Omnixenon", "url": "https://github.com/Omnixenon" },
+      "homepage": "https://github.com/Omnixenon/read-back#think-back",
+      "repository": "https://github.com/Omnixenon/read-back",
+      "license": "MIT",
+      "category": "productivity",
+      "keywords": ["research", "deep-research", "multi-agent", "subagents", "analysis"],
+      "skills": ["./skills/think-back"]
     }
   ]
 }

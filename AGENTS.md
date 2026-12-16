@@ -1,6 +1,6 @@
 # read-back
 
-Two Agent Skills, `read-back` (`skills/read-back/SKILL.md`) and its sibling `think-back` (`skills/think-back/SKILL.md`), installable from GitHub as one Claude Code plugin (`.claude-plugin/`) or with `npx skills`.
+Two Agent Skills, `read-back` (`skills/read-back/SKILL.md`) and its sibling `think-back` (`skills/think-back/SKILL.md`), each its own plugin in one marketplace (`.claude-plugin/marketplace.json`), installable from GitHub or with `npx skills`.
 
 ## The gate is the spec
 - Rules live in checks (`scripts/gate.ts`), not in this file. If something must hold, write a check.

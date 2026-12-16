@@ -2,7 +2,16 @@
   <img src="assets/social-preview.png" width="760" alt="read-back: your agent says what it heard before it builds">
 </p>
 
-# read-back
+# read-back and think-back
+
+[![skills.sh installs](https://skills.sh/b/omnixenon/read-back)](https://skills.sh/omnixenon/read-back)
+
+Two agent skills for people who think out loud at their coding agent, installed separately:
+
+- **[read-back](#read-back)**: the agent tells you what it heard before it builds anything, catching misheard dictation and growing your examples into a pattern.
+- **[think-back](#think-back)**: hand it a rough hunch and it researches it, then thinks for itself, coming back with interactions, patterns and experiments no source states.
+
+## read-back
 
 `read-back` is an agent skill that makes your coding agent tell you what it heard before it builds anything.
 
@@ -91,9 +100,10 @@ Claude Code also takes it as a plugin, inside a session:
 ```
 /plugin marketplace add Omnixenon/read-back
 /plugin install read-back@read-back
+/plugin install think-back@read-back
 ```
 
-Auto-update is off by default for third-party marketplaces. You can turn it on under `/plugin` > Marketplaces. The plugin brings both skills; think-back shows up as `/read-back:think-back`. Pick either the plugin or `npx skills` for Claude Code, not both, or you'll get each skill twice.
+Auto-update is off by default for third-party marketplaces. You can turn it on under `/plugin` > Marketplaces. Each skill is its own plugin, so install either or both; they show up as `/read-back:read-back` and `/think-back:think-back`. If you installed read-back before 0.4.0, it carried think-back inside; after updating, install `think-back@read-back` to keep it. Pick either the plugin or `npx skills` for Claude Code, not both, or you'll get each skill twice.
 
 <details>
 <summary>Other agents</summary>
@@ -103,6 +113,7 @@ Auto-update is off by default for third-party marketplaces. You can turn it on u
 ```
 codex plugin marketplace add Omnixenon/read-back
 codex plugin add read-back@read-back
+codex plugin add think-back@read-back
 ```
 
 **Gemini CLI**

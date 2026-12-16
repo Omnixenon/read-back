@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { docsFaults, installFaults, skillFaults, treeFaults, versionFaults } from "./gate";
+import { docsFaults, installFaults, pluginFaults, skillFaults, treeFaults, versionFaults, versions } from "./gate";
 
 const skill = (front: string) => `---\n${front}\n---\n\nBody.\n`;
 
@@ -40,10 +40,22 @@ test("docs: a reply, a section or the closing line the README lacks fails", () =
   expect(docsFaults("", README).length).toBeGreaterThan(0);
 });
 
-test("version: a SKILL.md change without a version bump fails", () => {
-  expect(versionFaults(true, "0.2.1", "0.2.1")[0]).toContain("bump it");
-  expect(versionFaults(true, "0.2.2", "0.2.1")).toEqual([]);
-  expect(versionFaults(false, "0.2.1", "0.2.1")).toEqual([]);
+test("version: a changed skill without its plugin's version bump fails", () => {
+  expect(versionFaults(["a"], { a: "1.0.0", b: "1.0.0" }, { a: "1.0.0", b: "1.0.0" })[0]).toContain('"a" version 1.0.0 unchanged');
+  expect(versionFaults(["a"], { a: "1.0.1", b: "1.0.0" }, { a: "1.0.0", b: "1.0.0" })).toEqual([]);
+  expect(versionFaults([], { a: "1.0.0" }, { a: "1.0.0" })).toEqual([]);
+  expect(versionFaults(["a"], { a: "1.0.0" }, undefined)).toEqual([]);
+  expect(versions('{"plugins":[{"name":"a","version":"2.0.0"}]}')).toEqual({ a: "2.0.0" });
+  expect(versions("not json")).toBeUndefined();
+});
+
+test("plugin: one strict:false entry per skill, shipping only its own skill, and no plugin.json", () => {
+  const entry = (n: string, extra = {}) => ({ name: n, source: "./", strict: false, version: "1.0.0", skills: [`./skills/${n}`], ...extra });
+  const files = (plugins: unknown[], pluginJson = "") => (f: string) => (f.endsWith("marketplace.json") ? JSON.stringify({ plugins }) : pluginJson);
+  expect(pluginFaults(files([entry("a"), entry("b")]), ["a", "b"])).toEqual([]);
+  expect(pluginFaults(files([entry("a")], "{}"), ["a"])[0]).toContain("delete it");
+  const f = pluginFaults(files([entry("a", { strict: true, skills: ["./skills"] }), entry("x")]), ["a", "b"]).join("\n");
+  for (const bad of ['"a" needs source', '"a" must ship only', '"x" has no skills/x', "skills/b has no plugin entry"]) expect(f).toContain(bad);
 });
 
 test("install: every skill has its GitHub install lines in the README", () => {

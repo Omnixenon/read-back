@@ -64,22 +64,31 @@ export function skillFaults(folder: string, text: string): string[] {
   return out;
 }
 
-/** .claude-plugin's two manifests parse, and every marketplace entry names this plugin. */
-export function pluginFaults(read: (f: string) => string): string[] {
-  const parse = (f: string) => {
-    try {
-      return JSON.parse(read(f));
-    } catch (e) {
-      return `${f}: missing or not JSON (${e instanceof Error ? e.message : e})`;
-    }
-  };
-  const plugin = parse(".claude-plugin/plugin.json");
-  const market = parse(".claude-plugin/marketplace.json");
-  const bad = [plugin, market].filter((x) => typeof x === "string");
-  if (bad.length) return bad;
-  const names: unknown[] = Array.isArray(market.plugins) ? market.plugins.map((p: { name?: unknown }) => p?.name) : [];
-  if (!names.length) return [".claude-plugin/marketplace.json: no plugins"];
-  return names.filter((n) => n !== plugin.name).map((n) => `.claude-plugin/marketplace.json: plugin "${n}" isn't plugin.json's name "${plugin.name}"`);
+/**
+ * .claude-plugin/marketplace.json is the one manifest: one plugin per skill, each `source: "./"`, `strict: false`, versioned, shipping
+ * only `./skills/<its name>`. A plugin.json would clash with those entries and stop both plugins loading.
+ */
+export function pluginFaults(read: (f: string) => string, skills: string[]): string[] {
+  const where = ".claude-plugin/marketplace.json";
+  if (read(".claude-plugin/plugin.json")) return [".claude-plugin/plugin.json: clashes with the marketplace entries (strict: false); delete it"];
+  let market: { plugins?: { name?: unknown; source?: unknown; strict?: unknown; version?: unknown; skills?: unknown }[] };
+  try {
+    market = JSON.parse(read(where));
+  } catch (e) {
+    return [`${where}: missing or not JSON (${e instanceof Error ? e.message : e})`];
+  }
+  const plugins = Array.isArray(market.plugins) ? market.plugins : [];
+  if (!plugins.length) return [`${where}: no plugins`];
+  const out: string[] = [];
+  for (const p of plugins) {
+    const n = String(p?.name);
+    if (!skills.includes(n)) out.push(`${where}: plugin "${n}" has no skills/${n}/SKILL.md`);
+    if (p.source !== "./" || p.strict !== false) out.push(`${where}: plugin "${n}" needs source "./" and strict: false`);
+    if (typeof p.version !== "string") out.push(`${where}: plugin "${n}" has no version`);
+    if (JSON.stringify(p.skills) !== JSON.stringify([`./skills/${n}`])) out.push(`${where}: plugin "${n}" must ship only ["./skills/${n}"]`);
+  }
+  for (const k of skills) if (!plugins.some((p) => p?.name === k)) out.push(`${where}: skills/${k} has no plugin entry`);
+  return out;
 }
 
 /**
@@ -108,9 +117,17 @@ export function installFaults(names: string[], readme: string): string[] {
   return names.flatMap((n) => [`--path skills/${n}`, `gh skill install Omnixenon/read-back ${n}`].filter((l) => !readme.includes(l)).map((l) => `README.md: no "${l}" install line for skills/${n}`));
 }
 
-/** A commit that changes a SKILL.md bumps plugin.json's version, or installed plugins never see the change. */
-export function versionFaults(skillChanged: boolean, version: string | undefined, was: string | undefined): string[] {
-  return skillChanged && was !== undefined && version === was ? [`.claude-plugin/plugin.json: version ${version} unchanged though a SKILL.md changed; bump it`] : [];
+/** A commit that changes a skill bumps that skill's plugin version in marketplace.json, or installed plugins never see the change. */
+export function versionFaults(changed: string[], now: Record<string, string>, was: Record<string, string> | undefined): string[] {
+  return changed.filter((k) => was?.[k] !== undefined && now[k] === was[k]).map((k) => `.claude-plugin/marketplace.json: "${k}" version ${now[k]} unchanged though skills/${k} changed; bump it`);
+}
+
+/** Plugin name → version, from a marketplace.json's text; undefined when it doesn't parse. */
+export function versions(text: string | undefined): Record<string, string> | undefined {
+  try {
+    const m = JSON.parse(text ?? "");
+    return Object.fromEntries((m.plugins ?? []).filter((p: { version?: unknown }) => typeof p.version === "string").map((p: { name: string; version: string }) => [p.name, p.version]));
+  } catch {}
 }
 
 export type Caps = Record<string, number>;
@@ -159,12 +176,12 @@ export function audit(staged: boolean): [string, string[]][] {
   return [
     ["tree", treeOut],
     ["skills", skills.length ? skills.flatMap((f) => skillFaults(f.split("/")[1]!, read(f))) : ["skills/: no <name>/SKILL.md"]],
-    ["plugin", pluginFaults(read)],
+    ["plugin", pluginFaults(read, skills.map((f) => f.split("/")[1]!))],
     ["docs", [...docsFaults(read("skills/read-back/SKILL.md"), read("README.md")), ...installFaults(skills.map((f) => f.split("/")[1]!), read("README.md"))]],
     ["version", versionFaults(
-      lines(git("diff", ...(staged ? ["--cached"] : ["HEAD"]), "--name-only", "--", "skills/")).length > 0,
-      parse(read(".claude-plugin/plugin.json"), "version"),
-      parse(git("show", "HEAD:.claude-plugin/plugin.json"), "version"),
+      [...new Set(lines(git("diff", ...(staged ? ["--cached"] : ["HEAD"]), "--name-only", "--", "skills/")).map((f) => f.split("/")[1]!))],
+      versions(read(".claude-plugin/marketplace.json")),
+      versions(git("show", "HEAD:.claude-plugin/marketplace.json")),
     )],
     ["caps", caps ? capFaults(caps, parse(git("show", "HEAD:scripts/caps.json")), capped, read) : ["scripts/caps.json: missing or not JSON"]],
   ];
